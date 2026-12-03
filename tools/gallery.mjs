@@ -8,7 +8,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(url);
 await page.waitForTimeout(500);
-await page.keyboard.press('Enter');
+await page.click('#start2d');
 await page.waitForTimeout(300);
 await page.evaluate(() => {
   const g = window.game;

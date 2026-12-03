@@ -1,7 +1,8 @@
 import { Game } from './game';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const game = new Game(canvas);
+const glCanvas = document.getElementById('gl') as HTMLCanvasElement;
+const game = new Game(canvas, glCanvas);
 
 // Exposed for debugging from the browser console.
 (window as unknown as { game: Game }).game = game;

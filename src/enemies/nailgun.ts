@@ -23,6 +23,15 @@ export class NailGunner extends Enemy {
     super(x, y, { hp: 24, r: 14, color: '#ff9a2e', score: 35, contactDamage: 8 }, scale);
   }
 
+  get threat(): number {
+    if (this.burstLeft > 0) return 1;
+    return this.aim > 0 ? 1 - this.aim / AIM_TIME : 0;
+  }
+
+  get aiming(): boolean {
+    return this.aim > 0;
+  }
+
   protected think(game: Game, dt: number): void {
     const p = game.player;
     const toP = Math.atan2(p.y - this.y, p.x - this.x);

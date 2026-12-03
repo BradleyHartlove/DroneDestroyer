@@ -11,7 +11,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await page.goto(url);
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}/01-title.png` });
-await page.keyboard.press('Enter');
+await page.click('#start2d');
 
 // Aim bot: aim at nearest drone, hold fire, strafe in circles.
 const bot = () =>

@@ -8,7 +8,7 @@ import { Enemy, type Scaling } from './base';
 export class Crawler extends Enemy {
   readonly kind = 'crawler';
   private stun: number;
-  private wobble = rand(0, TAU);
+  wobble = rand(0, TAU);
 
   /** `launchAngle`/`launchSpeed` fling it out of a walker; omit for a regular warp-in spawn. */
   constructor(x: number, y: number, scale: Scaling, launchAngle?: number, launchSpeed = 0) {

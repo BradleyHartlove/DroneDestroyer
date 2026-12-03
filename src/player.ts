@@ -76,24 +76,19 @@ export class Player {
   }
 
   update(game: Game, dt: number): void {
-    const inp = game.input;
-    let mx = (inp.down('KeyD', 'ArrowRight') ? 1 : 0) - (inp.down('KeyA', 'ArrowLeft') ? 1 : 0);
-    let my = (inp.down('KeyS', 'ArrowDown') ? 1 : 0) - (inp.down('KeyW', 'ArrowUp') ? 1 : 0);
+    // Movement/aim come from the game so 2D (mouse aim) and 3D (camera-relative) can differ.
+    const ctl = game.controls();
+    const mx = ctl.mx;
+    const my = ctl.my;
     const ml = Math.hypot(mx, my);
-    if (ml > 0) {
-      mx /= ml;
-      my /= ml;
-    }
-
-    const mouse = game.mouseWorld();
-    this.angle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+    this.angle = ctl.aim;
 
     this.slowed = game.gooSlowAt(this.x, this.y) * (1 - this.stats.gooResist);
     const speed = this.stats.speed * (1 - this.slowed);
 
     // Dash
     this.dashCd -= dt;
-    if (inp.wasPressed('Space', 'ShiftLeft', 'ShiftRight') && this.dashCd <= 0 && this.dashTime <= 0) {
+    if (ctl.dash && this.dashCd <= 0 && this.dashTime <= 0) {
       const dx = ml > 0 ? mx : Math.cos(this.angle);
       const dy = ml > 0 ? my : Math.sin(this.angle);
       this.dashDx = dx;
@@ -126,7 +121,7 @@ export class Player {
 
     // Shooting
     this.fireCd -= dt;
-    if (inp.mouseDown || inp.down('KeyJ')) {
+    if (ctl.fire) {
       while (this.fireCd <= 0) {
         this.fire(game);
         this.fireCd += 1 / this.stats.fireRate;

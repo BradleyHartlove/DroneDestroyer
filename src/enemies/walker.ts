@@ -21,6 +21,10 @@ export class Walker extends Enemy {
     this.scale = { ...scale, elite: false };
   }
 
+  get threat(): number {
+    return this.prime > 0 ? 1 : 0;
+  }
+
   protected think(game: Game, dt: number): void {
     const p = game.player;
     this.angle = Math.atan2(p.y - this.y, p.x - this.x);

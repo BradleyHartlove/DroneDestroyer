@@ -64,6 +64,11 @@ export abstract class Enemy {
     this.warp = this.warpMax = base.warp ?? 0.8;
   }
 
+  /** 0..1 — how close this drone is to landing an attack (drives warnings in the 3D radar). */
+  get threat(): number {
+    return 0;
+  }
+
   get active(): boolean {
     return !this.dead && this.warp <= 0;
   }

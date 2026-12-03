@@ -5,24 +5,33 @@ import { drawHud } from './hud';
 import { Input } from './input';
 import { TAU, clamp, damp, dist, rand } from './math';
 import { Player } from './player';
-import {
-  type Bomb,
-  type Bullet,
-  type Goo,
-  type Nail,
-  drawBomb,
-  drawBombWarning,
-  drawBullet,
-  drawGoo,
-  drawNail,
-} from './projectiles';
+import type { Bomb, Bullet, Goo, Nail } from './projectiles';
+import { render2d } from './render2d';
+import { Renderer3D } from './render3d';
 import { UI } from './ui';
 import { type Upgrade, rollUpgrades } from './upgrades';
 import { WaveDirector } from './waves';
 
 export type GameState = 'title' | 'playing' | 'upgrade' | 'paused' | 'gameover';
+export type GameMode = '2d' | '3d';
+export type CameraView = 'third' | 'first';
+
+/** Player intent for one frame, in world space. */
+export interface Controls {
+  /** Normalized move direction (zero when idle). */
+  mx: number;
+  my: number;
+  /** Aim angle in world space. */
+  aim: number;
+  fire: boolean;
+  dash: boolean;
+}
 
 const GOO_SLOW = 0.55;
+const MOUSE_SENS = 0.0026;
+const KEY_TURN_RATE = 2.8;
+const PITCH_LIMIT = { third: [-0.35, 0.6], first: [-0.5, 0.5] } as const;
+const DEFAULT_PITCH = { third: 0.1, first: -0.05 } as const;
 
 export class Game {
   readonly worldW = 2400;
@@ -38,6 +47,13 @@ export class Game {
   private dpr = 1;
 
   state: GameState = 'title';
+  mode: GameMode = '3d';
+  view: CameraView = 'third';
+  /** 3D camera heading (= aim) and look pitch. */
+  yaw = -Math.PI / 2;
+  pitch = 0.1;
+  /** Screen position of the aim point, set by the active renderer for the HUD crosshair. */
+  crosshair = { x: 0, y: 0 };
   player: Player;
   enemies: Enemy[] = [];
   bullets: Bullet[] = [];
@@ -55,8 +71,14 @@ export class Game {
   private shake = 0;
   private choices: Upgrade[] = [];
   private deathTimer = 0;
+  private r3d: Renderer3D | null = null;
+  private pointerLocked = false;
+  private pausedAt = 0;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private glCanvas: HTMLCanvasElement,
+  ) {
     this.ctx = canvas.getContext('2d')!;
     this.input = new Input(canvas);
     this.input.onGesture = () => sfx.unlock();
@@ -65,6 +87,15 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => {
       if (this.state === 'playing') this.pause();
+    });
+    canvas.addEventListener('mousedown', () => {
+      if (this.mode === '3d' && this.state === 'playing') this.lockPointer();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === this.canvas;
+      // Esc releases pointer lock without a keydown we can see, so treat losing it as "pause".
+      if (this.pointerLocked && !locked && this.state === 'playing') this.pause();
+      this.pointerLocked = locked;
     });
     this.showTitle();
   }
@@ -75,17 +106,46 @@ export class Game {
     this.h = window.innerHeight;
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
+    this.r3d?.resize(this.w, this.h);
+  }
+
+  private lockPointer(): void {
+    if (document.pointerLockElement === this.canvas) return;
+    try {
+      // Sandboxed frames may refuse; the game falls back to edge-of-screen turning.
+      const p = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      p?.catch?.(() => {});
+    } catch {
+      /* not allowed here */
+    }
+  }
+
+  private unlockPointer(): void {
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Switch the visible canvases: WebGL world under the 2D HUD in 3D mode. */
+  private applyMode(): void {
+    const use3d = this.mode === '3d' && this.state !== 'title';
+    if (use3d && !this.r3d) {
+      this.r3d = new Renderer3D(this.glCanvas);
+      this.r3d.resize(this.w, this.h);
+    }
+    this.glCanvas.style.display = use3d ? 'block' : 'none';
   }
 
   // ---- State transitions -------------------------------------------------
 
   private showTitle(): void {
     this.state = 'title';
-    this.ui.showTitle(() => this.newGame());
+    this.unlockPointer();
+    this.applyMode();
+    this.ui.showTitle(this.mode, (mode) => this.newGame(mode));
   }
 
-  newGame(): void {
+  newGame(mode: GameMode = this.mode): void {
     sfx.unlock();
+    this.mode = mode;
     this.player = new Player(this.worldW / 2, this.worldH / 2);
     this.enemies = [];
     this.bullets = [];
@@ -98,15 +158,23 @@ export class Game {
     this.upgradeLevels.clear();
     this.hurtFlash = 0;
     this.shake = 0;
+    this.yaw = -Math.PI / 2;
+    this.pitch = DEFAULT_PITCH[this.view];
     this.snapCamera();
     this.ui.hide();
     this.input.releaseAll();
+    this.input.consumeLook();
     this.state = 'playing';
+    this.applyMode();
+    if (mode === '3d') this.lockPointer();
     this.director.start(1);
   }
 
   private pause(): void {
     this.state = 'paused';
+    this.pausedAt = performance.now();
+    this.input.releaseAll();
+    this.unlockPointer();
     this.ui.showPause(
       () => this.resume(),
       () => {
@@ -119,13 +187,16 @@ export class Game {
   private resume(): void {
     this.ui.hide();
     this.input.releaseAll();
+    this.input.consumeLook();
     this.state = 'playing';
+    if (this.mode === '3d') this.lockPointer();
   }
 
   onWaveCleared(): void {
     if (this.player.dead) return;
     this.choices = rollUpgrades(this.player, this.upgradeLevels);
     this.state = 'upgrade';
+    this.unlockPointer();
     this.ui.showUpgrades(this.director.wave, this.choices, this.upgradeLevels, (i) => this.pickUpgrade(i));
   }
 
@@ -139,9 +210,11 @@ export class Game {
     this.fx.text(this.player.x, this.player.y - 30, u.name, '#3cf4ff', 1.5);
     this.ui.hide();
     this.input.releaseAll();
+    this.input.consumeLook();
     this.nails = [];
     this.bombs = [];
     this.state = 'playing';
+    if (this.mode === '3d') this.lockPointer();
     this.director.start(this.director.wave + 1);
   }
 
@@ -159,6 +232,46 @@ export class Game {
 
   mouseWorld(): { x: number; y: number } {
     return { x: this.input.mouseX + this.camX, y: this.input.mouseY + this.camY };
+  }
+
+  /** WASD + aim. 2D: screen-relative movement, mouse aim. 3D: camera-relative movement, aim = heading. */
+  controls(): Controls {
+    const inp = this.input;
+    const right = (inp.down('KeyD', 'ArrowRight') ? 1 : 0) - (inp.down('KeyA', 'ArrowLeft') ? 1 : 0);
+    const down = (inp.down('KeyS', 'ArrowDown') ? 1 : 0) - (inp.down('KeyW', 'ArrowUp') ? 1 : 0);
+    let mx: number;
+    let my: number;
+    let aim: number;
+    if (this.mode === '3d') {
+      const fwd = -down;
+      const c = Math.cos(this.yaw);
+      const s = Math.sin(this.yaw);
+      // forward = (c, s); right = (-s, c)
+      mx = fwd * c - right * s;
+      my = fwd * s + right * c;
+      aim = this.yaw;
+    } else {
+      mx = right;
+      my = down;
+      const m = this.mouseWorld();
+      aim = Math.atan2(m.y - this.player.y, m.x - this.player.x);
+    }
+    const l = Math.hypot(mx, my);
+    if (l > 0) {
+      mx /= l;
+      my /= l;
+    }
+    return {
+      mx,
+      my,
+      aim,
+      fire: inp.mouseDown || inp.down('KeyJ'),
+      dash: inp.wasPressed('Space', 'ShiftLeft', 'ShiftRight'),
+    };
+  }
+
+  get shakeAmount(): number {
+    return this.shake;
   }
 
   addShake(amount: number): void {
@@ -221,10 +334,17 @@ export class Game {
         break;
       case 'playing':
         if (inp.wasPressed('Escape', 'KeyP')) this.pause();
-        else this.update(dt);
+        else {
+          if (inp.wasPressed('KeyV') && this.mode === '3d') {
+            this.view = this.view === 'third' ? 'first' : 'third';
+            this.pitch = DEFAULT_PITCH[this.view];
+          }
+          this.update(dt);
+        }
         break;
       case 'paused':
-        if (inp.wasPressed('Escape', 'KeyP')) this.resume();
+        // The Esc that released pointer lock can arrive right after we paused; don't let it unpause.
+        if (inp.wasPressed('Escape', 'KeyP') && performance.now() - this.pausedAt > 300) this.resume();
         break;
       case 'upgrade':
         for (let i = 0; i < this.choices.length; i++) {
@@ -240,13 +360,31 @@ export class Game {
         this.fx.update(dt);
         break;
     }
-    this.render();
+    this.render(dt);
     inp.endFrame();
+  }
+
+  /** Mouse-look for 3D: pointer-lock deltas, plus edge-of-screen turning when lock isn't available. */
+  private updateLook(dt: number): void {
+    const look = this.input.consumeLook();
+    if (this.mode !== '3d' || this.player.dead) return;
+    this.yaw += look.dx * MOUSE_SENS;
+    this.pitch -= look.dy * MOUSE_SENS;
+    if (!this.pointerLocked && this.w > 0) {
+      const off = (this.input.mouseX - this.w / 2) / (this.w / 2);
+      const edge = Math.abs(off) - 0.6;
+      if (edge > 0) this.yaw += Math.sign(off) * (edge / 0.4) * 3 * dt;
+    }
+    const inp = this.input;
+    this.yaw += ((inp.down('KeyE') ? 1 : 0) - (inp.down('KeyQ') ? 1 : 0)) * KEY_TURN_RATE * dt;
+    const [lo, hi] = PITCH_LIMIT[this.view];
+    this.pitch = clamp(this.pitch, lo, hi);
   }
 
   update(dt: number): void {
     this.time += dt;
     const p = this.player;
+    this.updateLook(dt);
 
     if (!p.dead) {
       this.director.update(this, dt);
@@ -255,6 +393,7 @@ export class Game {
       this.deathTimer -= dt;
       if (this.deathTimer <= 0 && this.state === 'playing') {
         this.state = 'gameover';
+        this.unlockPointer();
         sfx.play('gameOver');
         this.ui.showGameOver(this.director.wave, this.score, this.kills, () => this.newGame());
       }
@@ -398,64 +537,28 @@ export class Game {
 
   // ---- Rendering ----------------------------------------------------------
 
-  private render(): void {
+  private render(dt: number): void {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = '#05060d';
-    ctx.fillRect(0, 0, this.w, this.h);
-
     const sx = this.shake > 0 ? rand(-this.shake, this.shake) * 0.5 : 0;
     const sy = this.shake > 0 ? rand(-this.shake, this.shake) * 0.5 : 0;
+
+    if (this.mode === '3d' && this.state !== 'title' && this.r3d) {
+      this.r3d.render(this, dt, sx, sy);
+      ctx.clearRect(0, 0, this.w, this.h);
+      this.r3d.drawRadar(ctx, this);
+      drawHud(ctx, this);
+      return;
+    }
+
     if (this.state === 'title') {
       // Slow drift across the arena behind the title screen.
       this.camX = (this.worldW - this.w) / 2 + Math.sin(this.time * 0.1) * 300;
       this.camY = (this.worldH - this.h) / 2 + Math.cos(this.time * 0.13) * 200;
     }
-
-    ctx.save();
-    ctx.translate(Math.round(-this.camX + sx), Math.round(-this.camY + sy));
-    this.drawArena(ctx);
-    for (const g of this.goos) drawGoo(ctx, g, this.time);
-    for (const b of this.bombs) drawBombWarning(ctx, b, this.time);
-    for (const e of this.enemies) e.draw(ctx, this);
-    if (this.state !== 'title') this.player.draw(ctx, this);
-    for (const b of this.bullets) drawBullet(ctx, b);
-    for (const n of this.nails) drawNail(ctx, n);
-    for (const b of this.bombs) drawBomb(ctx, b, this.time);
-    this.fx.draw(ctx);
-    ctx.restore();
-
+    this.crosshair.x = this.input.mouseX;
+    this.crosshair.y = this.input.mouseY;
+    render2d(ctx, this, sx, sy);
     if (this.state !== 'title') drawHud(ctx, this);
-  }
-
-  private drawArena(ctx: CanvasRenderingContext2D): void {
-    const step = 64;
-    const x0 = Math.max(0, Math.floor(this.camX / step) * step);
-    const y0 = Math.max(0, Math.floor(this.camY / step) * step);
-    const x1 = Math.min(this.worldW, this.camX + this.w + step);
-    const y1 = Math.min(this.worldH, this.camY + this.h + step);
-    ctx.lineWidth = 1;
-    for (let x = x0; x <= x1; x += step) {
-      ctx.strokeStyle = x % (step * 4) === 0 ? 'rgba(60,244,255,0.13)' : 'rgba(60,244,255,0.05)';
-      ctx.beginPath();
-      ctx.moveTo(x, Math.max(0, y0));
-      ctx.lineTo(x, y1);
-      ctx.stroke();
-    }
-    for (let y = y0; y <= y1; y += step) {
-      ctx.strokeStyle = y % (step * 4) === 0 ? 'rgba(60,244,255,0.13)' : 'rgba(60,244,255,0.05)';
-      ctx.beginPath();
-      ctx.moveTo(Math.max(0, x0), y);
-      ctx.lineTo(x1, y);
-      ctx.stroke();
-    }
-    // Arena wall
-    ctx.save();
-    ctx.strokeStyle = '#ff3cc8';
-    ctx.shadowColor = '#ff3cc8';
-    ctx.shadowBlur = 20;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(0, 0, this.worldW, this.worldH);
-    ctx.restore();
   }
 }

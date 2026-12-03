@@ -22,11 +22,41 @@ body {
   user-select: none;
 }
 
-#game {
+#game,
+#gl {
+  position: fixed;
+  inset: 0;
   display: block;
   width: 100vw;
   height: 100vh;
+}
+
+#game {
   cursor: none;
+}
+
+/* WebGL world sits under the 2D canvas, which becomes a transparent HUD in 3D mode. */
+#gl {
+  display: none;
+  pointer-events: none;
+}
+
+.mode-buttons {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+
+.mode-buttons button {
+  margin: 0;
+}
+
+.mode-buttons .sub {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+  margin-top: 4px;
 }
 
 #overlay {
@@ -123,6 +153,10 @@ button {
 button:hover {
   transform: scale(1.04);
   box-shadow: 0 0 24px rgba(60, 244, 255, 0.6), inset 0 0 18px rgba(60, 244, 255, 0.35);
+}
+
+button.selected {
+  background: rgba(60, 244, 255, 0.12);
 }
 
 button.secondary {

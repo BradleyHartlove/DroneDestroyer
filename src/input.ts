@@ -5,6 +5,9 @@ export class Input {
   mouseX = 0;
   mouseY = 0;
   mouseDown = false;
+  /** Mouse movement accumulated since the last `consumeLook()` (for 3D mouse-look). */
+  private lookDX = 0;
+  private lookDY = 0;
   /** Called on the first user gesture (used to unlock audio). */
   onGesture: (() => void) | null = null;
 
@@ -21,6 +24,14 @@ export class Input {
       this.mouseDown = false;
     });
     window.addEventListener('mousemove', (e) => {
+      // Browsers can report one huge jump when pointer lock engages or the page re-lays out under
+      // the cursor; real look movement never moves that far in one event, so drop it.
+      const mx = e.movementX || 0;
+      const my = e.movementY || 0;
+      if (Math.abs(mx) < 250 && Math.abs(my) < 250) {
+        this.lookDX += mx;
+        this.lookDY += my;
+      }
       const r = canvas.getBoundingClientRect();
       this.mouseX = e.clientX - r.left;
       this.mouseY = e.clientY - r.top;
@@ -41,6 +52,13 @@ export class Input {
 
   wasPressed(...codes: string[]): boolean {
     return codes.some((c) => this.pressed.has(c));
+  }
+
+  consumeLook(): { dx: number; dy: number } {
+    const look = { dx: this.lookDX, dy: this.lookDY };
+    this.lookDX = 0;
+    this.lookDY = 0;
+    return look;
   }
 
   /** Forget held buttons, e.g. after a menu click so it doesn't fire a shot. */

@@ -27,6 +27,30 @@ export class SwordDrone extends Enemy {
     super(x, y, { hp: 30, r: 14, color: '#ff3cc8', score: 40, contactDamage: 8 }, scale);
   }
 
+  get threat(): number {
+    if (this.state === 'windup') return 1 - this.t / WINDUP;
+    return this.state === 'dash' ? 1 : 0;
+  }
+
+  /** Blade angle/length/width/colour for the current state (shared by both renderers). */
+  bladePose(time: number): { angle: number; len: number; width: number; color: string; swingFrom: number | null } {
+    const angle = this.angle;
+    if (this.state === 'windup') {
+      const t = 1 - this.t / WINDUP;
+      return {
+        angle: angle + 1.1 + t * 0.6,
+        len: BLADE * (0.8 + 0.4 * t),
+        width: 3 + 3 * t,
+        color: t > 0.7 && Math.sin(time * 50) > 0 ? '#ffffff' : '#ff7ae0',
+        swingFrom: null,
+      };
+    }
+    if (this.state === 'dash') {
+      return { angle: angle + 1.7 - this.swing * 3.4, len: BLADE * 1.2, width: 6, color: '#ff7ae0', swingFrom: angle + 1.7 };
+    }
+    return { angle: angle + 1.1, len: BLADE * 0.8, width: 3, color: '#ff7ae0', swingFrom: null };
+  }
+
   protected think(game: Game, dt: number): void {
     const p = game.player;
     const toP = Math.atan2(p.y - this.y, p.x - this.x);
@@ -107,25 +131,13 @@ export class SwordDrone extends Enemy {
     neonShape(ctx, this.color, 2.5);
 
     // Plasma sword: idles at the side, flares during wind-up, sweeps during the dash.
-    let bladeAngle = angle + 1.1;
-    let len = BLADE * 0.8;
-    let width = 3;
-    let color = '#ff7ae0';
-    if (this.state === 'windup') {
-      const t = 1 - this.t / WINDUP;
-      bladeAngle = angle + 1.1 + t * 0.6;
-      len = BLADE * (0.8 + 0.4 * t);
-      width = 3 + 3 * t;
-      color = t > 0.7 && Math.sin(game.time * 50) > 0 ? '#ffffff' : '#ff7ae0';
-    } else if (this.state === 'dash') {
-      bladeAngle = angle + 1.7 - this.swing * 3.4;
-      len = BLADE * 1.2;
-      width = 6;
+    const { angle: bladeAngle, len, width, color, swingFrom } = this.bladePose(game.time);
+    if (swingFrom !== null) {
       // Afterimage arc of the swing
       ctx.save();
       ctx.globalAlpha = 0.3;
       ctx.beginPath();
-      ctx.arc(x, y, len, Math.min(bladeAngle, angle + 1.7), Math.max(bladeAngle, angle + 1.7));
+      ctx.arc(x, y, len, Math.min(bladeAngle, swingFrom), Math.max(bladeAngle, swingFrom));
       neonStroke(ctx, '#ff3cc8', 4);
       ctx.restore();
     }

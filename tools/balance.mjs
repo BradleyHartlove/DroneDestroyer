@@ -5,13 +5,13 @@ const [url = 'http://localhost:4173/'] = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto(url);
-await page.keyboard.press('Enter');
+await page.click('#start2d');
 const runs = [];
 for (let run = 0; run < 5; run++) {
   runs.push(
     await page.evaluate(() => {
       const g = window.game;
-      g.newGame();
+      g.newGame('2d');
       let t = 0;
       while (!g.player.dead && t < 60 * 60 * 20) {
         t++;

@@ -1,8 +1,10 @@
 import { TAU, rand } from './math';
 
-interface Particle {
+export interface Particle {
   x: number;
   y: number;
+  /** Height above the floor, used by the 3D renderer. */
+  h: number;
   vx: number;
   vy: number;
   life: number;
@@ -12,7 +14,7 @@ interface Particle {
   drag: number;
 }
 
-interface Ring {
+export interface Ring {
   x: number;
   y: number;
   r: number;
@@ -36,8 +38,8 @@ const MAX_PARTICLES = 1800;
 
 /** Particles, shockwave rings and floating text. All drawn additively for the neon look. */
 export class Effects {
-  private particles: Particle[] = [];
-  private rings: Ring[] = [];
+  readonly particles: Particle[] = [];
+  readonly rings: Ring[] = [];
   private texts: FloatText[] = [];
 
   clear(): void {
@@ -48,7 +50,7 @@ export class Effects {
 
   particle(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, drag = 3): void {
     if (this.particles.length >= MAX_PARTICLES) return;
-    this.particles.push({ x, y, vx, vy, life, max: life, size, color, drag });
+    this.particles.push({ x, y, h: rand(4, 26), vx, vy, life, max: life, size, color, drag });
   }
 
   burst(x: number, y: number, color: string, count: number, speed: number, size = 3, life = 0.5): void {

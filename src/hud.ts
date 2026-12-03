@@ -91,7 +91,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
   }
 
   // Off-screen indicators once few drones remain, so stragglers are easy to find.
-  if (d.phase === 'combat' && remaining <= 6) {
+  if (game.mode === '2d' && d.phase === 'combat' && remaining <= 6) {
     for (const e of game.enemies) {
       const sx = e.x - game.camX;
       const sy = e.y - game.camY;
@@ -116,10 +116,14 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
     }
   }
 
-  // Crosshair
+  if (game.mode === '3d') {
+    text(ctx, `[V] ${game.view === 'third' ? 'THIRD' : 'FIRST'} PERSON`, 20, h - 20, 11, '#7a93b8', 'left', 0);
+  }
+
+  // Crosshair (2D: at the mouse; 3D: where shots will go, projected by the renderer)
   if (game.state === 'playing' && !p.dead) {
-    const mx = game.input.mouseX;
-    const my = game.input.mouseY;
+    const mx = game.crosshair.x;
+    const my = game.crosshair.y;
     ctx.strokeStyle = '#3cf4ff';
     ctx.shadowColor = '#3cf4ff';
     ctx.shadowBlur = 8;
@@ -131,6 +135,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
       ctx.lineTo(mx + dx * 14, my + dy * 14);
     }
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
   ctx.restore();
 }

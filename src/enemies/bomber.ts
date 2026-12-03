@@ -16,6 +16,10 @@ export class Bomber extends Enemy {
     super(x, y, { hp: 32, r: 16, color: '#ffe14a', score: 45, contactDamage: 8 }, scale);
   }
 
+  get threat(): number {
+    return this.windup > 0 ? 1 : 0;
+  }
+
   protected think(game: Game, dt: number): void {
     const p = game.player;
     this.angle = rotateTowards(this.angle, Math.atan2(p.y - this.y, p.x - this.x), 3 * dt);

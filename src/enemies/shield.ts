@@ -5,7 +5,7 @@ import { angleDiff, rotateTowards } from '../math';
 import type { Bullet } from '../projectiles';
 import { Enemy, type Scaling } from './base';
 
-const SHIELD_ARC = 1.15; // half-angle in radians (~66°)
+export const SHIELD_ARC = 1.15; // half-angle in radians (~66°)
 const SHIELD_REGEN_DELAY = 2.5;
 const SHIELD_REBOOT = 5;
 

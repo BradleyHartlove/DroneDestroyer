@@ -25,18 +25,19 @@ export class UI {
     });
   }
 
-  showTitle(onStart: () => void): void {
+  showTitle(lastMode: '2d' | '3d', onStart: (mode: '2d' | '3d') => void): void {
     this.show(`
       <div class="panel">
         <h1>DRONE DESTROYER</h1>
         <p class="subtitle">Survive endless waves of hostile drones</p>
         <div class="controls">
           <div><b>WASD</b> move</div>
-          <div><b>Mouse</b> aim</div>
           <div><b>Click</b> (hold) fire</div>
           <div><b>Space</b> dash</div>
-          <div><b>Esc</b> pause</div>
-          <div><b>M</b> mute</div>
+          <div><b>Esc</b> pause · <b>M</b> mute</div>
+          <div><b>2D:</b> mouse aims</div>
+          <div><b>3D:</b> mouse turns · <b>Q/E</b> turn</div>
+          <div><b>3D:</b> <b>V</b> 1st / 3rd person</div>
         </div>
         <div class="bestiary">
           <div><b style="color:#4aa8ff">Shield</b> blocks shots from the front — flank it</div>
@@ -46,10 +47,14 @@ export class UI {
           <div><b style="color:#ff3cc8">Plasma Sword</b> winds up, then lunges</div>
           <div><b style="color:#ffe14a">Bomber</b> lobs bombs where you're heading</div>
         </div>
-        <button id="start">START</button>
-        <div class="hint">Press Enter to start</div>
+        <div class="mode-buttons">
+          <button id="start3d" class="${lastMode === '3d' ? 'selected' : ''}">PLAY 3D<span class="sub">third / first person</span></button>
+          <button id="start2d" class="secondary ${lastMode === '2d' ? 'selected' : ''}">PLAY 2D<span class="sub">classic top-down</span></button>
+        </div>
+        <div class="hint">Enter plays ${lastMode.toUpperCase()} · in 3D, glowing blobs at the screen edge show where drones are</div>
       </div>`);
-    this.on('#start', onStart);
+    this.on('#start3d', () => onStart('3d'));
+    this.on('#start2d', () => onStart('2d'));
   }
 
   showUpgrades(wave: number, choices: Upgrade[], levels: Map<string, number>, onPick: (i: number) => void): void {
