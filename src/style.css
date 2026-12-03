@@ -1,0 +1,214 @@
+:root {
+  --cyan: #3cf4ff;
+  --magenta: #ff3cc8;
+  --bg: #05060d;
+  --panel: rgba(8, 12, 28, 0.88);
+  --text: #d8f6ff;
+  --dim: #7a93b8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', 'Roboto Mono', ui-monospace, monospace;
+  user-select: none;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: none;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(5, 6, 13, 0.55), rgba(5, 6, 13, 0.92));
+  cursor: default;
+}
+
+#overlay.hidden {
+  display: none;
+}
+
+.panel {
+  max-width: 880px;
+  width: calc(100% - 40px);
+  padding: 32px 36px;
+  background: var(--panel);
+  border: 1px solid rgba(60, 244, 255, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 0 40px rgba(60, 244, 255, 0.15), inset 0 0 30px rgba(60, 244, 255, 0.05);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: clamp(36px, 7vw, 68px);
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 0 8px var(--cyan), 0 0 24px var(--cyan), 0 0 48px var(--magenta);
+}
+
+h2 {
+  margin: 0 0 18px;
+  font-size: 30px;
+  letter-spacing: 0.1em;
+  color: #fff;
+  text-shadow: 0 0 8px var(--cyan), 0 0 20px var(--cyan);
+}
+
+.subtitle {
+  color: var(--dim);
+  margin: 0 0 22px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 22px;
+  font-size: 14px;
+}
+
+.controls b {
+  color: var(--cyan);
+}
+
+.bestiary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 18px;
+  text-align: left;
+  margin: 0 0 26px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.bestiary div b {
+  display: block;
+  font-size: 14px;
+}
+
+button {
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.15em;
+  padding: 12px 34px;
+  color: #fff;
+  background: transparent;
+  border: 2px solid var(--cyan);
+  border-radius: 6px;
+  cursor: pointer;
+  text-shadow: 0 0 8px var(--cyan);
+  box-shadow: 0 0 14px rgba(60, 244, 255, 0.35), inset 0 0 12px rgba(60, 244, 255, 0.2);
+  transition: transform 0.08s, box-shadow 0.15s;
+}
+
+button:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 24px rgba(60, 244, 255, 0.6), inset 0 0 18px rgba(60, 244, 255, 0.35);
+}
+
+button.secondary {
+  border-color: var(--magenta);
+  text-shadow: 0 0 8px var(--magenta);
+  box-shadow: 0 0 14px rgba(255, 60, 200, 0.3), inset 0 0 12px rgba(255, 60, 200, 0.15);
+  margin-left: 12px;
+}
+
+.hint {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.cards {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.card {
+  width: 230px;
+  padding: 22px 18px 18px;
+  background: rgba(10, 18, 40, 0.9);
+  border: 2px solid rgba(60, 244, 255, 0.4);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--cyan);
+  box-shadow: 0 0 26px rgba(60, 244, 255, 0.45);
+}
+
+.card .key {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.card .level {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 12px;
+  color: var(--magenta);
+}
+
+.card .icon {
+  font-size: 38px;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 8px var(--cyan));
+}
+
+.card .name {
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 8px;
+}
+
+.card .desc {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  margin: 0 0 24px;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.stats b {
+  display: block;
+  font-size: 32px;
+  color: #fff;
+  text-shadow: 0 0 10px var(--cyan);
+}
