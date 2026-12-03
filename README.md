@@ -64,6 +64,7 @@ tools/             headless Playwright scripts (need `npm run build && npx vite 
   playtest.mjs     soak test through 15 waves with a bot + screenshots into docs/
   gallery.mjs      spawns every drone type near the player for screenshots
   balance.mjs      a bot that never dodges; reports the wave it dies on
+  single-file.mjs  inlines the build into one self-contained dist/drone-destroyer.html (`npm run single-file`)
 ```
 
 Run the tools with `npx playwright install chromium` once, then `npm run playtest`, `npm run gallery` or `npm run balance`. The game is exposed as `window.game` in the browser console for debugging.

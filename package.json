@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "playtest": "node tools/playtest.mjs",
     "gallery": "node tools/gallery.mjs",
-    "balance": "node tools/balance.mjs"
+    "balance": "node tools/balance.mjs",
+    "single-file": "npm run build && node tools/single-file.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2",
