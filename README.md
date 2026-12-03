@@ -33,15 +33,15 @@ npm run dev        # open the printed localhost URL
 | **Shield** (blue) | wave 1 | Slow tank with a frontal energy shield that blocks bullets. Turns slowly — flank it, or break the shield with sustained fire (it reboots after 5 s). |
 | **Nail Gunner** (orange) | wave 2 | Circles at range, shows a red laser sight, then fires a burst of nails. |
 | **Brood Walker** (lime) | wave 3 | Walks at you, primes, explodes and releases 5 crawlers. Kill it at range and it releases only 3 with no blast. |
-| **Crawler** (green) | from walkers; swarms from wave 7 | Tiny and fast. Pops on contact into goo that slows you by 55 %. Killing one also leaves a small puddle. Dash ignores goo. |
+| **Crawler** (green) | from walkers; swarms from wave 6 | Tiny and fast. Pops on contact into goo that slows you by 55 %. Killing one also leaves a small puddle. Dash ignores goo. |
 | **Plasma Blade** (magenta) | wave 4 | Closes in, flares its sword during a wind-up, then lunges with a slash. |
 | **Bomber** (yellow) | wave 5 | Hangs back and lobs bombs at where you are heading; the landing zone is marked before it blows. |
 
-From wave 7, drones can spawn as **elites** (gold ring): bigger, 2.5× HP, extra bombs/nails, 3× score.
+From wave 5, drones can spawn as **elites** (gold ring): bigger, 2.5× HP, extra bombs/nails, 3× score.
 
 ## Waves and upgrades
 
-Each wave has a point budget (`8 + 5n + 0.35n²`) spent on the drones unlocked so far; a newly unlocked type is guaranteed to show up in its debut wave, with a "NEW THREAT" banner and tip. Drone HP, damage and speed scale up every wave. Tuning lives in `src/waves.ts`.
+Each wave has a point budget (`10 + 6n + 0.45n²`) spent on the drones unlocked so far; a newly unlocked type is guaranteed to show up in its debut wave, with a "NEW THREAT" banner and tip. Drone HP, damage and speed scale up every wave. Tuning lives in `src/waves.ts`.
 
 After each wave pick 1 of 3 upgrades (`src/upgrades.ts`): damage, fire rate, speed, max HP, multishot, piercing, bullet velocity, dash cooldown, regen, heal-on-kill, goo resistance, shield breaker, explosive rounds, field repair.
 

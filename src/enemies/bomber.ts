@@ -30,7 +30,7 @@ export class Bomber extends Enemy {
     this.throwCd -= dt;
     if (this.throwCd <= 0 && !p.dead && dist(this.x, this.y, p.x, p.y) < 700) {
       this.windup = 0.35;
-      this.throwCd = rand(2.8, 3.8);
+      this.throwCd = rand(2.3, 3.2);
     }
   }
 
@@ -50,8 +50,8 @@ export class Bomber extends Enemy {
         ty,
         t: 0,
         flight,
-        fuse: 0.6,
-        fuseMax: 0.6,
+        fuse: 0.5,
+        fuseMax: 0.5,
         radius: 75,
         dmg: 24 * this.dmgMul,
       });

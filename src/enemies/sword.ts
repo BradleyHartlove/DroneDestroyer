@@ -6,7 +6,7 @@ import { Enemy, type Scaling } from './base';
 
 type State = 'approach' | 'windup' | 'dash' | 'recover';
 
-const WINDUP = 0.55;
+const WINDUP = 0.48;
 const DASH = 0.26;
 const RECOVER = 0.7;
 const BLADE = 34;

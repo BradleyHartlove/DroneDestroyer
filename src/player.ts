@@ -44,7 +44,7 @@ export function defaultStats(): PlayerStats {
 
 const DASH_TIME = 0.16;
 const DASH_SPEED_MUL = 3.4;
-const HIT_IFRAMES = 0.6;
+const HIT_IFRAMES = 0.5;
 
 export class Player {
   readonly r = 14;

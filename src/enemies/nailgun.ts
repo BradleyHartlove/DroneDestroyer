@@ -48,7 +48,7 @@ export class NailGunner extends Enemy {
       this.fireCd -= dt;
       if (this.fireCd <= 0 && !p.dead && dist(this.x, this.y, p.x, p.y) < 650) {
         this.aim = AIM_TIME;
-        this.fireCd = rand(1.9, 2.8);
+        this.fireCd = rand(1.5, 2.3);
       }
     }
   }

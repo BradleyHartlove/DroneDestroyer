@@ -18,7 +18,7 @@ const SPAWNS: SpawnDef[] = [
   { kind: 'walker', cost: 5, unlock: 3, group: [1, 2] },
   { kind: 'sword', cost: 4, unlock: 4, group: [1, 2] },
   { kind: 'bomber', cost: 4, unlock: 5, group: [1, 1] },
-  { kind: 'crawler', cost: 1, unlock: 7, group: [5, 8] },
+  { kind: 'crawler', cost: 1, unlock: 6, group: [6, 9] },
 ];
 
 interface Group {
@@ -29,19 +29,19 @@ interface Group {
 export type WavePhase = 'intro' | 'combat' | 'cleared';
 
 export function waveBudget(n: number): number {
-  return Math.round(8 + 5 * n + 0.35 * n * n);
+  return Math.round(10 + 6 * n + 0.45 * n * n);
 }
 
 export function waveScaling(n: number): Omit<Scaling, 'elite'> {
   return {
-    hp: 1 + 0.13 * (n - 1),
-    dmg: 1 + 0.06 * (n - 1),
-    speed: Math.min(1.4, 1 + 0.025 * (n - 1)),
+    hp: 1 + 0.15 * (n - 1),
+    dmg: 1 + 0.08 * (n - 1),
+    speed: Math.min(1.5, 1 + 0.03 * (n - 1)),
   };
 }
 
 function eliteChance(n: number): number {
-  return n < 7 ? 0 : Math.min(0.25, (n - 6) * 0.03);
+  return n < 5 ? 0 : Math.min(0.3, (n - 4) * 0.035);
 }
 
 /** Builds each wave from a point budget and drips its drones into the arena. */
@@ -99,10 +99,10 @@ export class WaveDirector {
         break;
       case 'combat': {
         this.spawnTimer -= dt;
-        const cap = Math.min(60, 18 + 2 * this.wave);
+        const cap = Math.min(70, 20 + 3 * this.wave);
         if (this.queue.length > 0 && this.spawnTimer <= 0 && game.enemies.length < cap) {
           this.spawnGroup(game, this.queue.shift()!);
-          this.spawnTimer = Math.max(0.6, 2.4 - 0.1 * this.wave) * rand(0.7, 1.3);
+          this.spawnTimer = Math.max(0.5, 2.0 - 0.1 * this.wave) * rand(0.7, 1.3);
         }
         // Don't make the player wait when the arena is empty.
         if (this.queue.length > 0 && game.enemies.length === 0) this.spawnTimer = Math.min(this.spawnTimer, 0.3);
